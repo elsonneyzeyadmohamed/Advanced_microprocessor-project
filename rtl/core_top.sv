@@ -214,6 +214,7 @@ module core_top import rv32i_pkg::*; (
 
   // ================= Hazard Unit =================
   hazard_unit hazard_unit_inst (
+      .id_opcode      (ifid_instr_q[6:0]),
       .id_rs1_addr    (id_rs1_addr),
       .id_rs2_addr    (id_rs2_addr),
       .idex_rs1_addr  (idex_rs1_addr_q),
