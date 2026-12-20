@@ -1,0 +1,45 @@
+[*]  write this to run : gtkwave dump.vcd phase2.gtkw &
+[timestart] 0
+[size] 1600 900
+*-14.000000 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
+[treeopen] tb_core.
+@28
+tb_core.clk
+tb_core.rst_n
+@22
+tb_core.retire_pc[31:0]
+tb_core.dut.if_pc[31:0]
+tb_core.dut.if_instr[31:0]
+@28
+tb_core.dut.bp_pred_taken
+@22
+tb_core.dut.bp_pred_target[31:0]
+@28
+tb_core.dut.idex_valid_q
+tb_core.dut.ex_is_branch
+tb_core.dut.ex_is_jump
+tb_core.dut.idex_pred_taken_q
+tb_core.dut.ex_cf_taken
+tb_core.dut.ex_mispredict
+tb_core.dut.redirect_ex
+@22
+tb_core.dut.redirect_target_ex[31:0]
+@28
+tb_core.dut.ex_misaligned_ls
+tb_core.dut.ex_exception
+@22
+tb_core.dut.ex_exc_cause[3:0]
+tb_core.dut.trap_pc_q[31:0]
+tb_core.dut.trap_cause_q[3:0]
+tb_core.dut.trap_count_q[31:0]
+@28
+tb_core.dut.stall_if
+tb_core.dut.stall_id
+tb_core.dut.bubble_ex
+tb_core.dut.fwd_a_sel[1:0]
+tb_core.dut.fwd_b_sel[1:0]
+@22
+tb_core.dut.wb_rd_addr[4:0]
+tb_core.dut.wb_rd_data[31:0]
+[pattern_trace] 1
+[pattern_trace] 0

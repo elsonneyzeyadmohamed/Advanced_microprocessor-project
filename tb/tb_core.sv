@@ -11,12 +11,14 @@
 // ============================================================
 `timescale 1ns/1ps
 
-module tb_core;
+module tb_core #(
+    parameter int BP_DYNAMIC = 1   // 1 = 2-bit BHT+BTB, 0 = static not-taken (-GBP_DYNAMIC=0)
+);
 
   logic clk   = 1'b0;
   logic rst_n = 1'b0;
 
-  core_top dut (
+  core_top #(.BP_DYNAMIC(BP_DYNAMIC != 0)) dut (
       .clk  (clk),
       .rst_n(rst_n)
   );
@@ -43,6 +45,45 @@ module tb_core;
     $display("  [COV] Dual-Operand Forwarding     : %0d", cov_fwd_dual);
     $display("  [COV] True Load-Use Stall cycles  : %0d", cov_load_use_stall);
     $display("  [COV] False-Stall Prevented hits  : %0d", cov_no_false_stall);
+    $display("------------------------------------------------------------");
+  endtask
+
+  // Phase 2 performance / coverage counters
+  int perf_cycles      = 0;   // cycles since reset release
+  int perf_retired     = 0;   // instructions that reached WB (valid)
+  int perf_branches    = 0;   // conditional branches resolved in EX
+  int perf_br_misp     = 0;
+  int perf_br_taken    = 0;
+  int perf_jumps       = 0;   // JAL / JALR resolved in EX
+  int perf_jmp_misp    = 0;
+  int perf_exceptions  = 0;
+  int perf_exc_illegal = 0;
+  int perf_exc_ecall   = 0;
+  int perf_exc_ld_mis  = 0;
+  int perf_exc_st_mis  = 0;
+
+  // extra = 1 when called from the EBREAK-retire cycle (that cycle is not yet
+  // included in the non-blocking counters, and EBREAK itself retires in it).
+  task automatic print_perf(input int extra);
+    int    cyc, ret, tot_cf, tot_misp;
+    real   cpi, br_rate, all_rate;
+    string pred_name;
+    pred_name = (BP_DYNAMIC != 0) ? "DYNAMIC" : "STATIC";
+    cyc      = perf_cycles + extra;
+    ret      = perf_retired + extra;
+    tot_cf   = perf_branches + perf_jumps;
+    tot_misp = perf_br_misp + perf_jmp_misp;
+    cpi      = (ret > 0) ? (real'(cyc) / real'(ret)) : 0.0;
+    br_rate  = (perf_branches > 0) ? (100.0 * real'(perf_br_misp) / real'(perf_branches)) : 0.0;
+    all_rate = (tot_cf > 0) ? (100.0 * real'(tot_misp) / real'(tot_cf)) : 0.0;
+    $display("------------------------------------------------------------");
+    $display("Phase 2 Performance Summary (%s, predictor=%s):", program_hex, pred_name);
+    $display("PERF predictor=%s cycles=%0d retired=%0d cpi=%0.3f branches=%0d br_taken=%0d br_mispred=%0d br_mispred_pct=%0.2f jumps=%0d jmp_mispred=%0d cf_mispred_pct=%0.2f exceptions=%0d",
+             pred_name, cyc, ret, cpi,
+             perf_branches, perf_br_taken, perf_br_misp, br_rate,
+             perf_jumps, perf_jmp_misp, all_rate, perf_exceptions);
+    $display("PERF_EXC illegal=%0d ecall=%0d load_misaligned=%0d store_misaligned=%0d",
+             perf_exc_illegal, perf_exc_ecall, perf_exc_ld_mis, perf_exc_st_mis);
     $display("------------------------------------------------------------");
   endtask
 
@@ -73,6 +114,7 @@ module tb_core;
 
     $fclose(trace_fd);
     print_phase1_cov();
+    print_perf(0);
     $display("tb_core: reached MAX_CYCLES (%0d) on %s", max_cycles, program_hex);
     $finish;
   end
@@ -113,6 +155,7 @@ module tb_core;
         if (dut.memwb_ctrl_q.is_ebreak) begin
           $fclose(trace_fd);
           print_phase1_cov();
+          print_perf(1);
           $display("tb_core: EBREAK retired at PC=0x%08h after %0d cycles (%s)",
                    retire_pc, cycle_count, program_hex);
           $finish;
@@ -124,6 +167,46 @@ module tb_core;
                     retire_pc, dut.memwb_store_addr_q, dut.memwb_store_data_q,
                     dut.memwb_ctrl_q.mem_size);
         end
+      end
+    end
+  end
+
+  // Phase 2 counters (sampled every cycle after reset)
+  always_ff @(posedge clk or negedge rst_n) begin
+    if (!rst_n) begin
+      perf_cycles      <= 0;
+      perf_retired     <= 0;
+      perf_branches    <= 0;
+      perf_br_misp     <= 0;
+      perf_br_taken    <= 0;
+      perf_jumps       <= 0;
+      perf_jmp_misp    <= 0;
+      perf_exceptions  <= 0;
+      perf_exc_illegal <= 0;
+      perf_exc_ecall   <= 0;
+      perf_exc_ld_mis  <= 0;
+      perf_exc_st_mis  <= 0;
+    end else begin
+      perf_cycles <= perf_cycles + 1;
+      if (dut.memwb_valid_q) perf_retired <= perf_retired + 1;
+      if (dut.ex_is_branch) begin
+        perf_branches <= perf_branches + 1;
+        if (dut.ex_cf_taken)    perf_br_taken <= perf_br_taken + 1;
+        if (dut.ex_mispredict)  perf_br_misp  <= perf_br_misp + 1;
+      end
+      if (dut.ex_is_jump) begin
+        perf_jumps <= perf_jumps + 1;
+        if (dut.ex_mispredict) perf_jmp_misp <= perf_jmp_misp + 1;
+      end
+      if (dut.ex_exception) begin
+        perf_exceptions <= perf_exceptions + 1;
+        case (dut.ex_exc_cause)
+          4'd2:    perf_exc_illegal <= perf_exc_illegal + 1;
+          4'd11:   perf_exc_ecall   <= perf_exc_ecall + 1;
+          4'd4:    perf_exc_ld_mis  <= perf_exc_ld_mis + 1;
+          4'd6:    perf_exc_st_mis  <= perf_exc_st_mis + 1;
+          default: ;
+        endcase
       end
     end
   end
@@ -159,9 +242,11 @@ module tb_core;
     else $error("SVA FAIL: Forwarded from an invalid/squashed stage!");
 
   // 3. Load-use stall must freeze IF PC and insert an EX bubble on the next cycle
+  //    (Phase 2: an EX redirect in the same cycle -- e.g. the load itself raises a
+  //     misaligned exception -- legitimately overrides the stall, so it is excluded.)
   property p_load_use_stall_behavior;
     @(posedge clk) disable iff (!sva_rst_n)
-    dut.stall_if |=> (!dut.idex_valid_q && (dut.if_pc == $past(dut.if_pc)));
+    (dut.stall_if && !dut.redirect_ex) |=> (!dut.idex_valid_q && (dut.if_pc == $past(dut.if_pc)));
   endproperty
   ast_load_use_stall: assert property (p_load_use_stall_behavior)
     else $error("SVA FAIL: Load-use stall failed to freeze PC or insert EX bubble!");
@@ -173,5 +258,69 @@ module tb_core;
     (dut.fwd_a_sel == 2'b10) || (dut.fwd_b_sel == 2'b10));
   cov_stall_pulse: cover property (@(posedge clk) disable iff (!sva_rst_n)
     dut.stall_if && dut.stall_id && dut.bubble_ex);
+
+  // ============================================================
+  // Phase 2 SystemVerilog Assertions (SVA) & Cover Properties
+  // ============================================================
+
+  // 5. Any EX redirect flushes IF/ID and ID/EX (no wrong-path instruction advances)
+  property p_redirect_flushes;
+    @(posedge clk) disable iff (!sva_rst_n)
+    dut.redirect_ex |=> (!dut.ifid_valid_q && !dut.idex_valid_q);
+  endproperty
+  ast_redirect_flushes: assert property (p_redirect_flushes)
+    else $error("SVA FAIL: redirect did not flush IF/ID and ID/EX!");
+
+  // 6. Precise exceptions: the excepting instruction never reaches MEM (no retire/store)
+  property p_exception_nullified;
+    @(posedge clk) disable iff (!sva_rst_n)
+    dut.ex_exception |=> (!dut.exmem_valid_q && !dut.exmem_ctrl_q.reg_write &&
+                          !dut.exmem_ctrl_q.mem_write);
+  endproperty
+  ast_exception_nullified: assert property (p_exception_nullified)
+    else $error("SVA FAIL: excepting instruction was not nullified!");
+
+  // 7. Exception redirect goes to the trap vector and the PC fetches it next cycle
+  property p_exception_redirect;
+    @(posedge clk) disable iff (!sva_rst_n)
+    dut.ex_exception |-> (dut.redirect_ex && (dut.redirect_target_ex == 32'h0000_0100));
+  endproperty
+  ast_exception_redirect: assert property (p_exception_redirect)
+    else $error("SVA FAIL: exception did not redirect to trap vector!");
+
+  property p_exception_pc_next;
+    @(posedge clk) disable iff (!sva_rst_n)
+    dut.ex_exception |=> (dut.if_pc == 32'h0000_0100);
+  endproperty
+  ast_exception_pc_next: assert property (p_exception_pc_next)
+    else $error("SVA FAIL: PC is not the trap vector after an exception!");
+
+  // 8. A misprediction redirect must land on the architecturally correct next PC
+  //    (taken -> branch target, not taken -> PC+4)
+  property p_mispredict_target;
+    @(posedge clk) disable iff (!sva_rst_n)
+    (dut.ex_mispredict && !dut.ex_exception) |->
+      (dut.redirect_target_ex == (dut.ex_cf_taken ? dut.ex_cf_target : dut.idex_pc_q + 32'd4));
+  endproperty
+  ast_mispredict_target: assert property (p_mispredict_target)
+    else $error("SVA FAIL: misprediction redirect target is wrong!");
+
+  // Phase 2 cover points
+  cov_br_taken: cover property (@(posedge clk) disable iff (!sva_rst_n)
+    dut.ex_is_branch && dut.ex_cf_taken);
+  cov_br_not_taken: cover property (@(posedge clk) disable iff (!sva_rst_n)
+    dut.ex_is_branch && !dut.ex_cf_taken);
+  cov_mispredict: cover property (@(posedge clk) disable iff (!sva_rst_n)
+    dut.ex_mispredict);
+  cov_pred_taken_correct: cover property (@(posedge clk) disable iff (!sva_rst_n)
+    dut.ex_is_cf && dut.idex_pred_taken_q && !dut.ex_mispredict);
+  cov_exc_illegal: cover property (@(posedge clk) disable iff (!sva_rst_n)
+    dut.ex_exception && dut.ex_exc_cause == 4'd2);
+  cov_exc_ecall: cover property (@(posedge clk) disable iff (!sva_rst_n)
+    dut.ex_exception && dut.ex_exc_cause == 4'd11);
+  cov_exc_ld_mis: cover property (@(posedge clk) disable iff (!sva_rst_n)
+    dut.ex_exception && dut.ex_exc_cause == 4'd4);
+  cov_exc_st_mis: cover property (@(posedge clk) disable iff (!sva_rst_n)
+    dut.ex_exception && dut.ex_exc_cause == 4'd6);
 
 endmodule : tb_core
