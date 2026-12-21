@@ -21,6 +21,23 @@ TESTS = [
     ("tb/programs/phase2_exceptions.s", 2000, "Phase 2: ECALL / illegal / misaligned LW,LH,SW,SH"),
     ("tb/programs/phase2_shadow.s",     2000, "Phase 2: exceptions in branch shadow"),
     ("tb/programs/phase2_jumps.s",      2000, "Phase 2: JAL/JALR + BTB (call/return, indirect)"),
+    ("tb/programs/phase1_ex_fwd.s",        1000, "Phase 1: EX/MEM forwarding"),
+    ("tb/programs/phase1_mem_fwd.s",       1000, "Phase 1: MEM/WB forwarding"),
+    ("tb/programs/phase1_priority.s",      1000, "Phase 1: forwarding priority"),
+    ("tb/programs/phase1_x0.s",            1000, "Phase 1: x0 protection"),
+    ("tb/programs/phase1_loaduse.s",       1000, "Phase 1: load-use stall / no false stall"),
+    ("tb/programs/phase1_store_wb.s",      1000, "Phase 1: store-data fwd + WB->ID bypass"),
+    ("tb/programs/phase3_seq.s",            5000, "Phase 3: sequential walk (spatial locality)"),
+    ("tb/programs/phase3_reuse.s",          5000, "Phase 3: repeated reads (temporal locality)"),
+    ("tb/programs/phase3_stride.s",         5000, "Phase 3: 256B stride (set thrash)"),
+    ("tb/programs/phase3_conflict.s",       5000, "Phase 3: two-address conflict (DM vs 2-way)"),
+    ("tb/programs/phase3_tlb_pages.s",      5000, "Phase 3: 4-page TLB walk"),
+    ("tb/programs/phase3_writeback.s",      5000, "Phase 3: dirty-line eviction correctness"),
+    ("tb/programs/phase3_subword.s",        5000, "Phase 3: lb/lh/sb/sh across cache lines"),
+    ("tb/programs/phase3_capacity.s",      20000, "Phase 3: working set 2x cache (capacity misses)"),
+    ("tb/programs/phase3_matrix.s",        20000, "Phase 3: row-major vs column-major sum"),
+    ("tb/programs/phase3_lru.s",            5000, "Phase 3: 2-way replacement (LRU vs FIFO)"),
+    # phase3_tlb_capacity.s needs dmem enlarged to 64KB (see file header), so it is run manually.
 ]
 
 
