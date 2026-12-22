@@ -1,0 +1,4 @@
+obj_dir/
+*.vcd
+retire_log.txt
+golden_log.txt
