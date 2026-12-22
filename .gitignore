@@ -1,4 +1,12 @@
+# Verilator build directories
 obj_dir/
+obj_dir_*/
+obj_nocache/
+
+# Simulation outputs
 *.vcd
 retire_log.txt
 golden_log.txt
+
+# Optional: generated hex (keep them only if you want to ship them)
+# *.hex
