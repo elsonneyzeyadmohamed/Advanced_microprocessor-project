@@ -17,11 +17,11 @@ import subprocess
 import sys
 
 BENCHMARKS = [
-    "tb/programs/sample_branch.s",
-    "tb/programs/bench_loop.s",
-    "tb/programs/bench_nested.s",
-    "tb/programs/bench_alternate.s",
-    "tb/programs/bench_call.s",
+    "tb/programs/phase2_sample_branch.s",
+    "tb/programs/phase2_bench_loop.s",
+    "tb/programs/phase2_bench_nested.s",
+    "tb/programs/phase2_bench_alternate.s",
+    "tb/programs/phase2_bench_call.s",
 ]
 MAX_CYCLES = 30000
 

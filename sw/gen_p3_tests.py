@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
-gen_p3_tests.py — generates the Phase 3 locality / TLB / page-fault test programs.
+gen_phase3_tests.py — generates the Phase 3 locality / TLB / page-fault test programs.
 
 All programs are straight-line and hazard-free (3 nops between a register write
 and its use), so they run even before the Phase 1 hazard unit is merged.
 
-    python3 sw/gen_p3_tests.py            # writes tb/programs/p3_*.s
+    python3 sw/gen_phase3_tests.py            # writes tb/programs/phase3_*.s
 """
 import os
 
@@ -56,7 +56,7 @@ def conflict_program():
     for _ in range(8):
         body += ld.lw(0x100) + ld.lw(0x140)
     body += "    ebreak\n"
-    write("p3_loc_conflict.s",
+    write("phase3_loc_conflict.s",
           "# Two addresses that map to the same cache set, read alternately\n"
           "# Expected cache read hit rate: 0% (conflict misses)\n", body)
 
@@ -78,7 +78,7 @@ def tlb_evict_program():
         for p in range(8, 12):
             body += ld.lw(addr(p), base(p))
     body += "    ebreak\n"
-    write("p3_tlb_evict.s",
+    write("phase3_tlb_evict.s",
           "# 12 different pages (> 8 TLB entries): FIFO eviction + refills\n"
           "# Data written in pass 1 must still read back correctly after eviction\n", body)
 
@@ -96,14 +96,14 @@ def page_fault_program():
     lw   x6, 0x100(x0)     # reads 77
     ebreak
 """
-    write("p3_page_fault.s",
+    write("phase3_page_fault.s",
           "# Access to an unmapped page must not hang the pipeline\n", body)
 
 
 if __name__ == "__main__":
-    words_program("p3_loc_repeat.s", "8 words read 8 times (strong temporal locality)", "~89%", 8, 8)
-    words_program("p3_loc_seq16.s", "16 words read twice, array fits in the cache", "50%", 16, 2)
-    words_program("p3_loc_thrash.s", "32 words read twice, array bigger than the cache", "0% (capacity misses)", 32, 2)
+    words_program("phase3_loc_repeat.s", "8 words read 8 times (strong temporal locality)", "~89%", 8, 8)
+    words_program("phase3_loc_seq16.s", "16 words read twice, array fits in the cache", "50%", 16, 2)
+    words_program("phase3_loc_thrash.s", "32 words read twice, array bigger than the cache", "0% (capacity misses)", 32, 2)
     conflict_program()
     tlb_evict_program()
     page_fault_program()
