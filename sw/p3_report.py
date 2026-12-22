@@ -15,15 +15,15 @@ import subprocess
 import sys
 
 PROGRAMS = [
-    ("p3_basic",         "basic hits/misses"),
-    ("p3_subword",       "byte/half accesses"),
-    ("p3_stall_forward", "stalls + forwarding together"),
-    ("p3_loc_repeat",    "temporal locality (8 words x8)"),
-    ("p3_loc_seq16",     "16-word array, 2 passes (fits)"),
-    ("p3_loc_thrash",    "32-word array, 2 passes (too big)"),
-    ("p3_loc_conflict",  "same-set conflict"),
-    ("p3_tlb_evict",     "12 pages (TLB eviction)"),
-    ("p3_page_fault",    "unmapped page"),
+    ("phase3_basic",         "basic hits/misses"),
+    ("phase3_subword",       "byte/half accesses"),
+    ("phase3_stall_forward", "stalls + forwarding together"),
+    ("phase3_loc_repeat",    "temporal locality (8 words x8)"),
+    ("phase3_loc_seq16",     "16-word array, 2 passes (fits)"),
+    ("phase3_loc_thrash",    "32-word array, 2 passes (too big)"),
+    ("phase3_loc_conflict",  "same-set conflict"),
+    ("phase3_tlb_evict",     "12 pages (TLB eviction)"),
+    ("phase3_page_fault",    "unmapped page"),
 ]
 MAX_CYCLES = "6000"
 

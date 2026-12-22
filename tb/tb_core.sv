@@ -90,7 +90,7 @@ module tb_core #(
 
   initial begin
     if (!$value$plusargs("PROGRAM=%s", program_hex))
-      program_hex = "tb/programs/sample_hazards.hex";
+      program_hex = "tb/programs/phase1_sample_hazards.hex";
     if (!$value$plusargs("MAX_CYCLES=%d", max_cycles))
       max_cycles = 1000;
 

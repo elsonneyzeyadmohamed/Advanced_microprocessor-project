@@ -41,3 +41,17 @@ Below is a summary of specific errors and architectural edge cases introduced by
 * **Issues Found & Corrected:**
   * Identified that `sw/golden_model.py` had been patched to mask `sb`/`sh` values to 8/16 bits during randomized 32-bit store testing; reverted `sw/golden_model.py` back to the untouched `main` starter version and verified that all `8/8` tests in `make regress` still pass without modifying the reference model.
   * Corrected early test assembly issues (trap-handler resume offset in `phase2_exceptions.s` and 20-bit immediate encoding for `lui` in `sw/asm.py`).
+
+---
+
+## Final review, 22 December 2026 (all phases)
+
+* **AI Tool Used:** Claude.
+* **What it was asked:** review the integration branch, fix problems, and write the report.
+* **Issues found and fixed:**
+  * `make test` and `tb_core.sv` used the old name `sample_hazards`.
+  * `sw/p3_report.py` used old `p3_*` names and overwrote `p3_results.md` with an empty table.
+  * `sw/golden_model.py` crashed on `sb`/`sh` of wide values. This corrects the Phase 2 note above: the random test does not pass with the unmodified model.
+  * Six Phase 1 tests were missing from `sw/regress.py`.
+* **Checked by Claude (Verilator 5.020):** `make regress` 24/24, random test 200/200 with and without faults, three unit testbenches.
+* **Team verification:** [FILL IN after running these yourselves]

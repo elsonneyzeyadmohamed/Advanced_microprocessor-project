@@ -13,7 +13,7 @@ BUILD_DYNAMIC = obj_dir_dynamic
 SIM_STATIC    = $(BUILD_STATIC)/V$(TOP_MODULE)
 SIM_DYNAMIC   = $(BUILD_DYNAMIC)/V$(TOP_MODULE)
 
-PROGRAM    ?= tb/programs/sample_hazards.s
+PROGRAM    ?= tb/programs/phase1_sample_hazards.s
 MAX_CYCLES ?= 1000
 EXTRA_VFLAGS ?=          # e.g. EXTRA_VFLAGS=-DNO_CACHE (Phase 3: simulate without the cache)
 
