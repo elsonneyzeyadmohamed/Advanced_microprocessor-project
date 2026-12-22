@@ -15,7 +15,8 @@ No external riscv-gcc toolchain required. Supports:
   - Common pseudo-instructions:
       nop, mv rd, rs1, li rd, imm, j label, jr rs1, ret
   - ABI register aliases (zero, ra, sp, t0-t6, s0-s11, a0-a7, etc.)
-  - Labels (e.g., `loop:`), `#` and `//` comments, `.word 0x...`
+  - Labels (e.g., `loop:`), `#` and `//` comments, `.word 0x...`,
+    `.org 0xADDR` (NOP-pad up to a byte address, e.g. for the trap handler)
 
 Usage:
     python3 sw/asm.py tb/programs/sample_hazards.s -o tb/programs/sample_hazards.hex
@@ -170,6 +171,17 @@ def assemble(source: str):
         parts = line.split(None, 1)
         op = parts[0].lower()
         args = [a.strip() for a in parts[1].split(",")] if len(parts) > 1 else []
+
+        # `.org <byte_addr>`: pad with NOPs up to the given address (used to place
+        # the Phase 2 trap handler at the fixed TRAP_VECTOR, 0x100).
+        if op == ".org":
+            target = int(args[0], 0)
+            if target < pc or target % 4 != 0:
+                raise ValueError(f"Line {lineno}: bad .org target {args[0]} (current pc = {pc:#x})")
+            while pc < target:
+                items.append((lineno, pc, "addi", ["x0", "x0", "0"]))
+                pc += 4
+            continue
 
         for eop, eargs in expand_pseudo(op, args):
             items.append((lineno, pc, eop, eargs))

@@ -3,8 +3,10 @@
 //
 // Phase 1 subset: R-type, I-type ALU ops, loads, stores, LUI,
 // AUIPC, JAL, JALR, and EBREAK (clean testbench halt).
-// Phase 2 adds: Branches (opcode 7'b1100011), ECALL, and
-// precise exception handling for illegal/misaligned accesses.
+// Phase 2 adds: Branches (opcode 7'b1100011) and flags ECALL /
+// illegal instructions in ctrl (is_ecall / illegal). The exception
+// itself is taken in EX (see core_top.sv), together with
+// misaligned load/store detection.
 // ============================================================
 module id_stage import rv32i_pkg::*; (
     input  logic        clk,
@@ -49,11 +51,6 @@ module id_stage import rv32i_pkg::*; (
   assign imm_b = {{19{instr[31]}}, instr[31], instr[7], instr[30:25], instr[11:8], 1'b0};
   assign imm_u = {instr[31:12], 12'd0};
   assign imm_j = {{11{instr[31]}}, instr[31], instr[19:12], instr[20], instr[30:21], 1'b0};
-
-  /* verilator lint_off UNUSEDSIGNAL */
-  logic [31:0] imm_b_phase2_unused;
-  assign imm_b_phase2_unused = imm_b; // Used when Phase 2 branch decode is enabled
-  /* verilator lint_on UNUSEDSIGNAL */
 
   always_comb begin
     ctrl = '0;
@@ -171,21 +168,31 @@ module id_stage import rv32i_pkg::*; (
         imm = imm_i;
       end
 
-      7'b1110011: begin // SYSTEM (EBREAK = halt; ECALL arrives in Phase 2)
+      7'b1100011: begin // Branches: BEQ/BNE/BLT/BGE/BLTU/BGEU
+        if (funct3 == 3'b000 || funct3 == 3'b001 || funct3 == 3'b100 ||
+            funct3 == 3'b101 || funct3 == 3'b110 || funct3 == 3'b111) begin
+          ctrl.is_branch     = 1'b1;
+          ctrl.branch_funct3 = funct3;
+          ctrl.opa_sel       = OP_A_RS1;
+          ctrl.opb_sel       = OP_B_RS2;
+          imm = imm_b;
+        end else begin
+          ctrl.illegal = 1'b1;
+        end
+      end
+
+      7'b1110011: begin // SYSTEM (EBREAK = halt; ECALL = exception)
         if (instr == 32'h0010_0073) begin
           ctrl.is_ebreak = 1'b1;
         end else if (instr == 32'h0000_0073) begin
-          // Phase 2: set ctrl.is_ecall = 1'b1 and wire exception redirect
-          ctrl.is_ecall  = 1'b1;
+          ctrl.is_ecall  = 1'b1; // exception taken in EX
         end else begin
           ctrl.illegal   = 1'b1;
         end
       end
 
       default: begin
-        // Phase 2: Add 7'b1100011 (Branches: BEQ/BNE/BLT/BGE/BLTU/BGEU)
-        // using imm_b, ctrl.is_branch = 1'b1, and ctrl.branch_funct3 = funct3.
-        ctrl.illegal = 1'b1;
+        ctrl.illegal = 1'b1; // unknown opcode -> illegal-instruction exception
       end
     endcase
   end
