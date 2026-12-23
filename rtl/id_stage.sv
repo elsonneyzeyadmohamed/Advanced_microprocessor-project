@@ -30,7 +30,8 @@ module id_stage import rv32i_pkg::*; (
   assign opcode   = instr[6:0];
   assign funct3   = instr[14:12];
   assign funct7   = instr[31:25];
-  assign rs1_addr = instr[19:15];
+  // LUI, AUIPC and JAL have no rs1: report x0 so nothing is forwarded or stalled for them
+  assign rs1_addr = (opcode == 7'b0110111 || opcode == 7'b0010111 || opcode == 7'b1101111) ? 5'd0 : instr[19:15];
   assign rs2_addr = instr[24:20];
   assign rd_addr  = instr[11:7];
 
