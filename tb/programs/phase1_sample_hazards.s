@@ -4,7 +4,6 @@
 #   - EX/MEM forwarding (back-to-back RAW hazard)
 #   - MEM/WB forwarding (2-cycle RAW hazard)
 #   - Load-use stall + forwarding
-#   - WB-to-ID register file bypass (3-cycle RAW hazard)
 # ============================================================
     addi x1, x0, 5        # x1 = 5
     addi x2, x0, 10       # x2 = 10

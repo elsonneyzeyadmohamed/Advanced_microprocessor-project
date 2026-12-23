@@ -23,7 +23,7 @@
 addi x1, x0, 12       # x1 = 0x0000000c
 addi x2, x0, 7        # x2 = 0x00000007
 lui  x3, 0x10000      # x3 = 0x00010000
-nop                   # 3-cycle gap so x1, x2, x3 commit to regfile before read
+nop                   # x2 is now read 3 instructions after it is written
 add  x4, x1, x2       # x4 = 0x00000013 (19)
 sub  x5, x1, x2       # x5 = 0x00000005 (5)
 xor  x6, x1, x2       # x6 = 0x0000000b (11)
